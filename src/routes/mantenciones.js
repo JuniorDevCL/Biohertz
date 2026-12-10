@@ -10,6 +10,7 @@ import {
 } from '../services/mantencionesSchema.js';
 import { ensurePortalSchema, ensurePortalAccessFromFicha } from '../services/portalSchema.js';
 import { CLIENTE_PREFILL_SQL, clientePrefillFromEquipo } from '../services/clientePrefill.js';
+import { puedeBorrarInformeFirmado } from '../services/permisosInformes.js';
 import {
   FICHA_LIST_COLUMNS,
   persistFotosFromPayload,
@@ -988,8 +989,8 @@ router.delete('/:id', authRequired, async (req, res) => {
     if (current.rowCount === 0) {
       return res.status(404).json({ error: 'Ficha no encontrada' });
     }
-    if (current.rows[0].estado === 'firmada' && user?.rol !== 'admin') {
-      return res.status(403).json({ error: 'Solo administradores pueden eliminar fichas firmadas' });
+    if (current.rows[0].estado === 'firmada' && !puedeBorrarInformeFirmado(user)) {
+      return res.status(403).json({ error: 'No tienes permiso para eliminar fichas firmadas' });
     }
     const del = await pool.query(
       'DELETE FROM mantenciones_fichas WHERE id = $1 RETURNING id',
