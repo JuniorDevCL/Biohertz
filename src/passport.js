@@ -7,6 +7,7 @@ const HARDCODED_ALLOWED = [
   'alexis.cruces2122@gmail.com',
   'leslie_vejares@hotmail.com',
   'israel.zamorano@gmail.com',
+  'ingenieto19@gmail.com',
   'aplicaciones@biohertz.cl'
 ];
 
