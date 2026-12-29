@@ -691,6 +691,12 @@ if (isOffline) {
         return { rows: [], rowCount: 0 };
       }
 
+      if (s.startsWith('SELECT id FROM mantenciones_fichas WHERE equipo_id =')) {
+        const [equipoId] = params;
+        const m = store.mantenciones_fichas.find(x => String(x.equipo_id) === String(equipoId));
+        return { rows: m ? [{ id: m.id }] : [], rowCount: m ? 1 : 0 };
+      }
+
       if (s.startsWith('SELECT * FROM mantenciones_fichas WHERE id =')) {
         const [id] = params;
         const m = store.mantenciones_fichas.find(x => String(x.id) === String(id));

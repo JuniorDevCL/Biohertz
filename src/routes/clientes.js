@@ -9,6 +9,7 @@ import {
 } from '../services/garantiaEquipo.js';
 import { compactRut, formatRutChileno } from '../services/rut.js';
 import { textoCliente } from '../services/textoCliente.js';
+import { sinHistorial, soloEquiposYClientes } from '../services/accesoLimitado.js';
 
 const router = Router();
 
@@ -278,10 +279,11 @@ router.get('/:id', authRequired, async (req, res) => {
     const { id } = req.params;
     if (id === 'count') return;
 
+    const limitado = soloEquiposYClientes(req.user);
     const [clientRes, equiposRes, ticketsRes] = await Promise.all([
       pool.query('SELECT * FROM clientes WHERE id = $1', [id]),
       pool.query("SELECT * FROM equipos WHERE cliente_id = $1 ORDER BY NULLIF(LOWER(TRIM(marca)), '') ASC NULLS LAST, NULLIF(LOWER(TRIM(modelo)), '') ASC NULLS LAST, id ASC", [id]),
-      pool.query(
+      limitado ? { rows: [], rowCount: 0 } : pool.query(
         `SELECT t.*, u.nombre AS asignado_a_nombre
          FROM tickets t
          LEFT JOIN usuarios u ON u.id = t.asignado_a
@@ -299,10 +301,12 @@ router.get('/:id', authRequired, async (req, res) => {
 
     if (clientRes.rows.length === 0) return res.status(404).json({ error: 'Cliente no encontrado' });
 
+    const equipos = limitado ? equiposRes.rows.map(sinHistorial) : equiposRes.rows;
+
     if (String(req.get('accept') || '').includes('application/json')) {
       return res.json({
         cliente: clientRes.rows[0],
-        equipos: equiposRes.rows,
+        equipos,
         tickets: ticketsRes.rows
       });
     }
@@ -310,7 +314,7 @@ router.get('/:id', authRequired, async (req, res) => {
     const usuariosRes = await pool.query('SELECT id, nombre, email FROM usuarios ORDER BY nombre');
     res.render('cliente_detalle', {
       cliente: clientRes.rows[0],
-      equipos: equiposRes.rows,
+      equipos,
       tickets: ticketsRes.rows,
       usuarios: usuariosRes.rows,
       title: `${clientRes.rows[0].nombre} - Detalle Cliente`,
@@ -327,7 +331,7 @@ router.get('/:id/equipos', authRequired, async (req, res) => {
     await ensureSchema();
     const { id } = req.params;
     const r = await pool.query(`SELECT * FROM equipos WHERE cliente_id = $1 ORDER BY NULLIF(LOWER(TRIM(marca)), '') ASC NULLS LAST, NULLIF(LOWER(TRIM(modelo)), '') ASC NULLS LAST, id ASC`, [id]);
-    res.json(r.rows);
+    res.json(soloEquiposYClientes(req.user) ? r.rows.map(sinHistorial) : r.rows);
   } catch (err) {
     console.error('Error al listar equipos del cliente:', err);
     res.status(500).json({ error: 'Error al listar equipos del cliente' });

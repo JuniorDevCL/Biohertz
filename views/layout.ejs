@@ -40,6 +40,7 @@
         </div>
 
         <nav class="flex-1 px-3 space-y-1 mt-2">
+            <% if (!locals.soloEquiposClientes) { %>
             <a href="/dashboard" class="sidebar-link">
                 <i class="ph ph-squares-four"></i>
                 <span>Dashboard</span>
@@ -48,6 +49,7 @@
                 <i class="ph ph-ticket"></i>
                 <span>Tickets</span>
             </a>
+            <% } %>
             <a href="/clientes" class="sidebar-link">
                 <i class="ph ph-users"></i>
                 <span>Clientes</span>
@@ -56,6 +58,7 @@
                 <i class="ph ph-desktop"></i>
                 <span>Equipos</span>
             </a>
+            <% if (!locals.soloEquiposClientes) { %>
             <a href="/mantenciones" class="sidebar-link">
                 <i class="ph ph-clipboard-text"></i>
                 <span>Informes Técnicos</span>
@@ -64,6 +67,7 @@
                 <i class="ph ph-calendar-blank"></i>
                 <span>Calendario</span>
             </a>
+            <% } %>
 
             <% if (typeof user !== 'undefined' && user.email === 'alexis.cruces2122@gmail.com') { %>
             <div class="my-2 border-t mx-2" style="border-color:rgba(148,163,184,.12)"></div>
@@ -131,6 +135,7 @@
     </div>
 
     <script>
+        <% if (!locals.soloEquiposClientes) { %>
         // Socket.IO Connection
         const socket = io();
 
@@ -145,6 +150,7 @@
                 window.location.reload();
             }
         });
+        <% } %>
 
         // Day / night toggle
         document.getElementById('theme-toggle').addEventListener('click', () => {

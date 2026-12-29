@@ -1,5 +1,17 @@
 import jwt from 'jsonwebtoken';
+import { esRutaDeEquiposOClientes, soloEquiposYClientes } from '../services/accesoLimitado.js';
 const SECRET = process.env.JWT_SECRET || 'offline_secret';
+
+/** Con el usuario ya identificado, cierra las secciones que su cuenta no puede usar. */
+function autorizarSeccion(req, res, next) {
+  const limitado = soloEquiposYClientes(req.user);
+  res.locals.soloEquiposClientes = limitado;
+  if (!limitado || esRutaDeEquiposOClientes(req.baseUrl + req.path)) return next();
+
+  const abrePagina = req.method === 'GET' && String(req.headers.accept || '').includes('text/html');
+  if (abrePagina) return res.redirect('/equipos');
+  return res.status(403).json({ error: 'Tu cuenta solo tiene acceso a Equipos y Clientes' });
+}
 
 export default function authRequired(req, res, next) {
   if (process.env.NODE_ENV !== 'production') {
@@ -17,7 +29,7 @@ export default function authRequired(req, res, next) {
 
   // 1. Support Passport Session (SSR)
   if (req.isAuthenticated && req.isAuthenticated()) {
-    return next();
+    return autorizarSeccion(req, res, next);
   }
 
   // 2. Support JWT Bearer Token (API) — no acepta tokens de portal
@@ -39,7 +51,7 @@ export default function authRequired(req, res, next) {
       return res.status(403).json({ error: 'Acceso denegado' });
     }
     req.user = decoded; // aquí vienen id, email, rol, etc.
-    next();
+    autorizarSeccion(req, res, next);
   } catch (err) {
     console.error('Error en authRequired:', err);
     if (req.accepts('html')) {

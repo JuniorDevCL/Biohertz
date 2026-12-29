@@ -49,7 +49,7 @@
                     <span id="detalle-equipo-estado" class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"></span>
                 </div>
             </div>
-            <div>
+            <div class="<%= locals.soloEquiposClientes ? 'hidden' : '' %>">
                 <div class="flex items-center justify-between mb-2">
                     <p class="text-xs text-slate-500">Informes técnicos registrados</p>
                     <div id="detalle-equipo-add-mantencion"></div>
@@ -57,7 +57,7 @@
                 <div id="detalle-equipo-mantenciones" class="space-y-2 text-xs">
                 </div>
             </div>
-            <div class="mt-4">
+            <div class="mt-4 <%= locals.soloEquiposClientes ? 'hidden' : '' %>">
                 <p class="text-xs text-slate-500 mb-2">Tickets asociados</p>
                 <div id="detalle-equipo-tickets" class="space-y-2 text-xs">
                 </div>

@@ -11,6 +11,7 @@ import {
   parseMpFechas,
   syncMpGarantiaEventos
 } from '../services/garantiaEquipo.js';
+import { puedeEliminarEquipos, sinHistorial, soloEquiposYClientes } from '../services/accesoLimitado.js';
 
 const router = Router();
 
@@ -185,6 +186,11 @@ export function clearEquiposClientsCache() {
   clientsCacheTs = 0;
 }
 
+async function tieneInformesTecnicos(equipoId) {
+  const r = await pool.query('SELECT id FROM mantenciones_fichas WHERE equipo_id = $1 LIMIT 1', [equipoId]);
+  return r.rowCount > 0;
+}
+
 router.get('/', authRequired, async (req, res) => {
   try {
     await ensureExtendedSchema();
@@ -229,6 +235,7 @@ router.get('/', authRequired, async (req, res) => {
       campo,
       campoLabel,
       totalEquipos,
+      puedeEliminar: puedeEliminarEquipos(req.user),
       title: 'Equipos - BIODATA',
       user: req.user || req.session.user || { nombre: 'Usuario' }
     });
@@ -264,6 +271,7 @@ router.get('/:id', authRequired, async (req, res) => {
     }
 
     const equipo = result.rows[0];
+    if (soloEquiposYClientes(req.user)) return res.json(sinHistorial(equipo));
 
     // Obtener tickets asociados
     const ticketsRes = await pool.query(`
@@ -319,6 +327,8 @@ router.post('/', authRequired, async (req, res) => {
   try {
     await ensureExtendedSchema();
     let { nombre, marca, modelo, numero_serie, numero_orden, fecha_embarque, fecha_ingreso, ubicacion, estado, aplicacion, cliente, cliente_id, anio_venta, fecha_instalacion, plazo_garantia_meses, mantenciones } = req.body;
+    const limitado = soloEquiposYClientes(req.user);
+    if (limitado) mantenciones = undefined;
     marca = trimOrNull(marca);
     modelo = trimOrNull(modelo);
     if (typeof numero_serie === 'string') numero_serie = numero_serie.trim() || null;
@@ -367,7 +377,8 @@ router.post('/', authRequired, async (req, res) => {
     io?.emit('equipo:created', insert.rows[0]);
 
     if (req.accepts('json') && !req.accepts('html')) {
-      return res.status(201).json({ mensaje: 'Equipo creado', equipo: insert.rows[0] });
+      const equipo = limitado ? sinHistorial(insert.rows[0]) : insert.rows[0];
+      return res.status(201).json({ mensaje: 'Equipo creado', equipo });
     }
 
     res.redirect('/equipos');
@@ -382,6 +393,8 @@ router.patch('/:id', authRequired, async (req, res) => {
     const { id } = req.params;
     await ensureExtendedSchema();
     let { nombre, marca, modelo, numero_serie, numero_orden, fecha_embarque, fecha_ingreso, ubicacion, estado, aplicacion, cliente, cliente_id, anio_venta, fecha_instalacion, plazo_garantia_meses, mantenciones } = req.body;
+    const limitado = soloEquiposYClientes(req.user);
+    if (limitado) mantenciones = undefined;
     if (typeof numero_serie === 'string') numero_serie = numero_serie.trim() || null;
     if (typeof numero_orden === 'string') numero_orden = numero_orden.trim() || null;
     const plazoMeses = parseMonths(plazo_garantia_meses);
@@ -463,7 +476,8 @@ router.patch('/:id', authRequired, async (req, res) => {
       }
     }
 
-    res.json({ mensaje: 'Equipo actualizado', equipo: update.rows[0] });
+    const equipo = limitado ? sinHistorial(update.rows[0]) : update.rows[0];
+    res.json({ mensaje: 'Equipo actualizado', equipo });
 
     const io = req.app.get('io');
     io?.emit('equipo:updated', update.rows[0]);
@@ -475,10 +489,16 @@ router.patch('/:id', authRequired, async (req, res) => {
 
 router.delete('/:id', authRequired, async (req, res) => {
   try {
-    if (req.user?.rol !== 'admin') {
+    if (!puedeEliminarEquipos(req.user)) {
       return res.status(403).json({ error: 'Solo admin puede eliminar equipos' });
     }
     const { id } = req.params;
+    // Borrar el equipo borra también sus informes (ON DELETE CASCADE), y esta cuenta no maneja informes.
+    if (soloEquiposYClientes(req.user) && await tieneInformesTecnicos(id)) {
+      return res.status(409).json({
+        error: 'Este equipo tiene informes técnicos y se borrarían con él. Pide a un administrador que lo elimine.'
+      });
+    }
     const del = await pool.query(`DELETE FROM equipos WHERE id = $1`, [id]);
     if (del.rowCount === 0) return res.status(404).json({ error: 'Equipo no encontrado' });
 

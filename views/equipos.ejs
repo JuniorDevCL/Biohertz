@@ -129,8 +129,10 @@
                                             <div class="bh-menu-list bg-slate-900 border border-slate-700">
                                                 <button type="button" class="bh-menu-item text-slate-200 hover:bg-slate-800" onclick="openDetalleEquipo('<%= equipo.id %>')"><i class="ph ph-eye"></i>Ver detalle</button>
                                                 <button type="button" class="bh-menu-item text-slate-200 hover:bg-slate-800" onclick="openEditEquipo('<%= equipo.id %>')"><i class="ph ph-pencil-simple"></i>Editar equipo</button>
+                                                <% if (!locals.soloEquiposClientes) { %>
                                                 <button type="button" class="bh-menu-item text-slate-200 hover:bg-slate-800" data-equipo-id="<%= equipo.id %>" data-equipo-nombre="<%= equipo.nombre || '' %>" onclick="openMantencionDesdeBoton(this)"><i class="ph ph-file-pdf"></i>Ver informes técnicos</button>
-                                                <% if (typeof user !== 'undefined' && user && user.rol === 'admin') { %>
+                                                <% } %>
+                                                <% if (locals.puedeEliminar) { %>
                                                     <div class="bh-menu-sep bg-slate-700"></div>
                                                     <button type="button" class="bh-menu-item text-red-300 hover:bg-red-500/10" onclick="deleteEquipo('<%= equipo.id %>')"><i class="ph ph-trash"></i>Eliminar equipo</button>
                                                 <% } %>
@@ -544,4 +546,4 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <%- include('partials/overlay_stack') %>
 <%- include('partials/cliente_relacion_modal') %>
-<%- include('partials/ticket_details_modal') %>
+<% if (!locals.soloEquiposClientes) { %><%- include('partials/ticket_details_modal') %><% } %>

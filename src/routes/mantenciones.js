@@ -11,6 +11,7 @@ import {
 import { ensurePortalSchema, ensurePortalAccessFromFicha } from '../services/portalSchema.js';
 import { CLIENTE_PREFILL_SQL, clientePrefillFromEquipo } from '../services/clientePrefill.js';
 import { puedeBorrarInformeFirmado } from '../services/permisosInformes.js';
+import { soloEquiposYClientes } from '../services/accesoLimitado.js';
 import {
   FICHA_LIST_COLUMNS,
   persistFotosFromPayload,
@@ -121,7 +122,7 @@ function pickTextoEdits(body = {}) {
 }
 
 async function canAccessFichaFoto(req, fichaId) {
-  if (req.isAuthenticated && req.isAuthenticated()) return true;
+  if (req.isAuthenticated && req.isAuthenticated()) return !soloEquiposYClientes(req.user);
 
   const portal = req.session?.portalUser;
   if (!portal?.cliente_id) return false;

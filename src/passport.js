@@ -8,13 +8,14 @@ const HARDCODED_ALLOWED = [
   'leslie_vejares@hotmail.com',
   'israel.zamorano@gmail.com',
   'ingenieto19@gmail.com',
+  'constanzasotovera1@gmail.com', // solo Equipos y Clientes: ver services/accesoLimitado.js
   'aplicaciones@biohertz.cl'
 ];
 
 const envAllowed = (process.env.ALLOWED_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const allowedEmails = [...new Set([...HARDCODED_ALLOWED.map(s => s.toLowerCase()), ...envAllowed])];
 
-function isAllowed(email) {
+export function isAllowed(email) {
   if (allowedEmails.length === 0) {
       console.warn('ADVERTENCIA: No hay correos permitidos configurados (ALLOWED_EMAILS). Se bloquea el acceso por defecto.');
       return false;
